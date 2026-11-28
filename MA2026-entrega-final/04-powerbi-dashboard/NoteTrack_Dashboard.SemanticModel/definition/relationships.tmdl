@@ -1,0 +1,27 @@
+relationship 29605ddd-920a-5d78-8df2-56c1e508bdf5
+	fromColumn: fato_anuncios.cod_modelo
+	toColumn: dim_modelo.cod_modelo
+
+relationship b2b90692-0941-557f-a510-99d5407970ad
+	fromColumn: fato_anuncios.cpu
+	toColumn: dim_cpu.cpu
+
+relationship e61fc3aa-721a-5b62-a997-08c54346a8d8
+	fromColumn: fato_anuncios.ram
+	toColumn: dim_ram.ram
+
+relationship 0f435829-0c61-5732-a982-4430ee5f5367
+	fromColumn: fato_anuncios.gpu
+	toColumn: dim_gpu.gpu
+
+relationship d5ed6643-f51c-50aa-9105-2297ce5404d0
+	fromColumn: fato_anuncios.data_coleta
+	toColumn: dim_tempo.data
+
+relationship 4f904803-a989-59e5-905f-64939de93c2e
+	fromColumn: fato_anuncios.data_coleta
+	toColumn: dim_cambio.data_ref
+
+relationship cbcc6760-4e55-546d-ac4e-09797f67194d
+	fromColumn: fato_referencia_eua.cod_modelo
+	toColumn: dim_modelo.cod_modelo

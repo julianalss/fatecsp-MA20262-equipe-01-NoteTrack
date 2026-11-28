@@ -1,0 +1,60 @@
+{
+  "name": "NoteTrack Fatec SP",
+  "dataColors": [
+    "#1F3A5F",
+    "#E07B39",
+    "#2E7D32",
+    "#C0392B",
+    "#7F7F7F",
+    "#5B8DB8",
+    "#F2B134",
+    "#3B3B3B"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#252423",
+  "tableAccent": "#1F3A5F",
+  "good": "#2E7D32",
+  "neutral": "#F2B134",
+  "bad": "#C0392B",
+  "maximum": "#C0392B",
+  "center": "#F2B134",
+  "minimum": "#2E7D32",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#1F3A5F"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#252423"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#252423"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#1F3A5F"
+    }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F5F7FA"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

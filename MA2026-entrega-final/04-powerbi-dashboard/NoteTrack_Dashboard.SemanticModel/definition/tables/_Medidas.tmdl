@@ -1,0 +1,301 @@
+/// Tabela só de medidas (sem relacionamento). Fórmulas também em dax/medidas_finais.dax.
+table _Medidas
+	lineageTag: aec40a38-d1a4-50f7-922b-b83ae53658d4
+
+	/// Quanto somam os preços anunciados no recorte? Base do preço médio.
+	measure 'Soma Preços' = SUMX ( fato_anuncios, fato_anuncios[preco_brl] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Preço
+		lineageTag: 1a720301-a7fa-5c17-afde-eb0bab33f897
+
+	/// Quantos anúncios válidos existem no recorte?
+	measure 'Qtd Anúncios' = DISTINCTCOUNT ( fato_anuncios[id_anuncio] )
+		formatString: #,0
+		displayFolder: 01 Preço
+		lineageTag: 11aac0ec-63ef-54ca-b548-5692b695dcab
+
+	/// Quanto custa, em média, um notebook do recorte? KPI central.
+	measure 'Preço Médio' = DIVIDE ( [Soma Preços], [Qtd Anúncios] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Preço
+		lineageTag: 5a1a50fc-748b-5d03-aec7-789759c95864
+
+	/// Qual o anúncio mais barato do recorte?
+	measure 'Preço Mínimo' = MIN ( fato_anuncios[preco_brl] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Preço
+		lineageTag: 16350429-28ee-5d4a-971a-9bd95556d916
+
+	/// Qual o anúncio mais caro do recorte?
+	measure 'Preço Máximo' = MAX ( fato_anuncios[preco_brl] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Preço
+		lineageTag: 6eb18225-87e0-543d-a61e-755130203666
+
+	/// Preço médio de todos os anúncios, ignorando os filtros (referência).
+	measure 'Preço Médio Geral' = CALCULATE ( [Preço Médio], ALL ( fato_anuncios ) )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Preço
+		lineageTag: b99e1abe-0e47-57e0-8bc7-1206fa036bbd
+
+	/// Quanto o recorte está acima (+) ou abaixo (-) da média geral?
+	measure 'Variação vs Média Geral %' = DIVIDE ( [Preço Médio] - [Preço Médio Geral], [Preço Médio Geral] )
+		formatString: 0.0%
+		displayFolder: 01 Preço
+		lineageTag: cffd0ac8-2804-5bb1-b70b-4f91798390d4
+
+	/// Quantos modelos aparecem no recorte?
+	measure 'Qtd Modelos' = DISTINCTCOUNT ( fato_anuncios[cod_modelo] )
+		formatString: #,0
+		displayFolder: 01 Preço
+		lineageTag: 47e6f9d8-3597-505b-b16d-675b578a609a
+
+	/// Posição do modelo pelo preço médio (1 = mais caro).
+	measure 'Ranking Modelo' =
+			IF (
+			    ISINSCOPE ( dim_modelo[modelo] ),
+			    RANKX ( ALLSELECTED ( dim_modelo[modelo] ), [Preço Médio], , DESC, DENSE )
+			)
+		formatString: #,0
+		displayFolder: 01 Preço
+		lineageTag: 58cc28c2-334f-5855-b82e-be99c9f0ce93
+
+	/// Vermelho acima da média geral, verde abaixo (formatação condicional).
+	measure 'Cor Variação' =
+			VAR v = [Variação vs Média Geral %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( v ), "#BDBDBD", v > 0, "#C0392B", "#2E7D32" )
+		displayFolder: 01 Preço
+		lineageTag: c85b49ee-3c1c-5ab0-8255-f0a62f7850de
+
+	/// Quantos GB de RAM somam os anúncios do recorte?
+	measure 'RAM Total (GB)' = SUMX ( fato_anuncios, RELATED ( dim_ram[ram_gb] ) )
+		formatString: #,0
+		displayFolder: 02 Hardware
+		lineageTag: 6a575535-7731-5d02-801a-8934f64a290a
+
+	/// Quanto se paga por GB de memória (só anúncios com RAM identificada)?
+	measure 'Preço por GB de RAM' = DIVIDE ( CALCULATE ( [Soma Preços], dim_ram[ram_gb] > 0 ), [RAM Total (GB)] )
+		formatString: \R\$ #,0.00
+		displayFolder: 02 Hardware
+		lineageTag: 92e1472a-d8f6-5b0f-ac1b-7f80eed7a4c7
+
+	/// Preço médio dos notebooks com placa de vídeo dedicada.
+	measure 'Preço Médio GPU Dedicada' = CALCULATE ( [Preço Médio], fato_anuncios[gpu_tipo] = "Dedicada" )
+		formatString: \R\$ #,0.00
+		displayFolder: 02 Hardware
+		lineageTag: 78611525-3711-5b1e-85fe-b6ee1568d232
+
+	/// Preço médio dos notebooks com placa de vídeo integrada.
+	measure 'Preço Médio GPU Integrada' = CALCULATE ( [Preço Médio], fato_anuncios[gpu_tipo] = "Integrada" )
+		formatString: \R\$ #,0.00
+		displayFolder: 02 Hardware
+		lineageTag: dcf784ca-f11e-56e8-80e4-577e9fa316a4
+
+	/// Quanto a GPU dedicada encarece, em %, frente à integrada.
+	measure 'Diferença GPU Dedicada %' = DIVIDE ( [Preço Médio GPU Dedicada] - [Preço Médio GPU Integrada], [Preço Médio GPU Integrada] )
+		formatString: 0.0%
+		displayFolder: 02 Hardware
+		lineageTag: fd4baac0-44b2-5854-bdb1-e26155532319
+
+	/// Que parte dos anúncios tem placa de vídeo dedicada?
+	measure '% Anúncios GPU Dedicada' = DIVIDE ( CALCULATE ( [Qtd Anúncios], fato_anuncios[gpu_tipo] = "Dedicada" ), [Qtd Anúncios] )
+		formatString: 0.0%
+		displayFolder: 02 Hardware
+		lineageTag: f6ba4dd0-74be-5c4e-bcc2-4a6116615e5d
+
+	/// PTAX de venda do dia da coleta dos anúncios (API do Banco Central).
+	measure 'PTAX Coleta' = AVERAGEX ( fato_anuncios, RELATED ( dim_cambio[ptax_venda] ) )
+		formatString: \R\$ 0.0000
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: 382e65c3-df15-50d8-a6d1-6b9c82c1a24b
+
+	/// PTAX de venda média dos dias no contexto (linha do câmbio no ano).
+	measure 'PTAX Média' = AVERAGE ( dim_cambio[ptax_venda] )
+		formatString: \R\$ 0.0000
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: cad4bb34-09c4-5d0f-8ac1-4dba74bccc32
+
+	/// Preço médio em dólar, convertido pela PTAX do dia da coleta (= C7).
+	measure 'Preço Médio US$' = AVERAGEX ( fato_anuncios, DIVIDE ( fato_anuncios[preco_brl], RELATED ( dim_cambio[ptax_venda] ) ) )
+		formatString: \U\S\$ #,0.00
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: 7e87aa5d-b5aa-5eaa-b0bf-003a0244cbde
+
+	/// Preço oficial de partida nos EUA, ponderado pelos anúncios do recorte.
+	measure 'Preço EUA (US$)' =
+			AVERAGEX (
+			    fato_anuncios,
+			    LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], fato_anuncios[cod_modelo] )
+			)
+		formatString: \U\S\$ #,0.00
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: 346985f9-38fb-5f90-9a05-bf34aad13324
+
+	/// Preço oficial nos EUA convertido em reais pela PTAX do dia da coleta (o "esperado").
+	measure 'Preço EUA em R$' =
+			AVERAGEX (
+			    fato_anuncios,
+			    LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], fato_anuncios[cod_modelo] )
+			        * RELATED ( dim_cambio[ptax_venda] )
+			)
+		formatString: \R\$ #,0.00
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: f7ea138b-e65a-5fa7-ac46-702b5ba68b69
+
+	/// Quanto o preço médio no Mercado Livre fica acima do preço dos EUA em reais (= C8).
+	measure 'Prêmio Brasil %' = DIVIDE ( [Preço Médio] - [Preço EUA em R$], [Preço EUA em R$] )
+		formatString: 0.0%
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: 6e8afb97-3cee-5ad9-9cd9-50ce81910a42
+
+	/// Diferença em reais entre o preço médio aqui e o preço dos EUA convertido.
+	measure 'Prêmio Brasil (R$)' = IF ( NOT ISBLANK ( [Preço EUA em R$] ), [Preço Médio] - [Preço EUA em R$] )
+		formatString: \R\$ #,0.00
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: f8a35ddc-65cf-5484-bfab-37ab7dc32d36
+
+	/// Vermelho: 100% ou mais; laranja: 50% a 100%; amarelo: abaixo de 50%.
+	measure 'Cor Prêmio' =
+			VAR p = [Prêmio Brasil %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( p ), "#BDBDBD", p >= 1, "#C0392B", p >= 0.5, "#E07B39", "#F2B134" )
+		displayFolder: 03 Câmbio e EUA
+		lineageTag: 398277b9-2fb8-55dc-9128-d78c42bc316f
+
+	/// Título dinâmico: nome do modelo filtrado.
+	measure 'Título Modelo' = "Como está o preço? – " & SELECTEDVALUE ( dim_modelo[modelo], "todos os modelos" )
+		displayFolder: 04 Rótulos
+		lineageTag: 5056b296-44e3-5937-b672-36aeff879521
+
+	/// Texto com a data da coleta e a quantidade de anúncios no filtro.
+	measure 'Data da Coleta' =
+			VAR d = MAX ( fato_anuncios[data_coleta] )
+			RETURN
+			    IF (
+			        ISBLANK ( d ),
+			        "Sem anúncios no filtro",
+			        "Coleta de " & FORMAT ( d, "dd/MM/yyyy" ) & " · " & FORMAT ( [Qtd Anúncios], "#,0" ) & " anúncios"
+			    )
+		displayFolder: 04 Rótulos
+		lineageTag: f3392c75-c7e9-55e0-a8e8-af83fee1ca53
+
+	/// Avisa quando o filtro deixa poucos anúncios.
+	measure 'Aviso Amostra' = IF ( [Qtd Anúncios] < 5, "Atenção: menos de 5 anúncios. Use só como indicação.", "Amostra com 5 ou mais anúncios." )
+		displayFolder: 04 Rótulos
+		lineageTag: fcaf741f-9997-5075-96ee-e34ce848c688
+
+	/// Deve ser 76 (= K1 da Etapa 5).
+	measure 'Conf Linhas fato_anuncios' = COUNTROWS ( fato_anuncios )
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: ba6e663c-0d3a-5897-bb2d-d65d72e9f862
+
+	/// Deve ser 6.
+	measure 'Conf Linhas fato_referencia_eua' = COUNTROWS ( fato_referencia_eua )
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 99aa4db0-57bf-561f-936a-278658f91173
+
+	/// Deve ser 182 (dias úteis de 01/01 a 23/09/2026).
+	measure 'Conf Linhas dim_cambio' = COUNTROWS ( dim_cambio )
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 6dc47da3-67b3-595a-8a40-2f3e42350037
+
+	/// Deve ser 0.
+	measure 'Conf Anuncios sem Modelo' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_modelo[modelo] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 86f42e25-b84f-5142-a20b-240e000a8ef1
+
+	/// Deve ser 0.
+	measure 'Conf Anuncios sem CPU' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_cpu[fabricante] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: fcc43871-f3bc-5b9c-b992-68480a4186fd
+
+	/// Deve ser 0.
+	measure 'Conf Anuncios sem RAM' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_ram[ordem_ram] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 787f807a-80ac-5d7b-ae94-d4ee5e6ad5c7
+
+	/// Deve ser 0.
+	measure 'Conf Anuncios sem GPU' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_gpu[tipo_gpu] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 02773e4f-eb1f-5dfc-9da3-1ca555252fc1
+
+	/// Deve ser 0.
+	measure 'Conf Anuncios sem Data' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_tempo[mes] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 3bb35162-2eaa-5eaa-afc5-474e35f534fe
+
+	/// Deve ser 0: todo anúncio tem PTAX no dia da coleta.
+	measure 'Conf Anuncios sem Câmbio' = COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_cambio[ptax_venda] ) ) ) ) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 79cc5d2d-53df-5086-8c6f-f0e387238cdc
+
+	/// Deve ser 0.
+	measure 'Conf Modelos sem Preço EUA' =
+			COUNTROWS (
+			    FILTER (
+			        dim_modelo,
+			        ISBLANK ( LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], dim_modelo[cod_modelo] ) )
+			    )
+			) + 0
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: 15ceb0d0-fb89-5899-8d2e-4cd4e29f4d2e
+
+	/// Deve ser 0.
+	measure 'Conf PK Duplicada' =
+			( COUNTROWS ( dim_modelo ) - DISTINCTCOUNT ( dim_modelo[cod_modelo] ) )
+			    + ( COUNTROWS ( dim_cpu ) - DISTINCTCOUNT ( dim_cpu[cpu] ) )
+			    + ( COUNTROWS ( dim_ram ) - DISTINCTCOUNT ( dim_ram[ram] ) )
+			    + ( COUNTROWS ( dim_gpu ) - DISTINCTCOUNT ( dim_gpu[gpu] ) )
+			    + ( COUNTROWS ( dim_tempo ) - DISTINCTCOUNT ( dim_tempo[data] ) )
+			    + ( COUNTROWS ( dim_cambio ) - DISTINCTCOUNT ( dim_cambio[data_ref] ) )
+			    + ( COUNTROWS ( fato_referencia_eua ) - DISTINCTCOUNT ( fato_referencia_eua[cod_modelo] ) )
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: e0ba3dc4-3240-5e50-9d42-e312a72222f2
+
+	/// Deve ser 0.
+	measure 'Conf ID Duplicado' = COUNTROWS ( fato_anuncios ) - DISTINCTCOUNT ( fato_anuncios[id_anuncio] )
+		formatString: #,0
+		displayFolder: 99 Conferência
+		lineageTag: ee6ef248-a3ee-5791-b1a6-954dfcaf57a4
+
+	/// Deve ser 0: a coluna preco_usd do banco bate com o cálculo do DAX (confere a leitura com ponto decimal).
+	measure 'Conf Dif Preço US$' =
+			ROUND (
+			    SUM ( fato_anuncios[preco_usd] )
+			        - SUMX ( fato_anuncios, ROUND ( DIVIDE ( fato_anuncios[preco_brl], RELATED ( dim_cambio[ptax_venda] ) ), 2 ) ),
+			    2
+			)
+		formatString: \U\S\$ #,0.00
+		displayFolder: 99 Conferência
+		lineageTag: 3e1298ed-63ee-5886-ba74-ab4ee94b60a3
+
+	column Coluna1
+		dataType: string
+		isHidden
+		lineageTag: b1941192-d292-54b7-9a80-64cfda57dec3
+		summarizeBy: none
+		sourceColumn: Coluna1
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Coluna1 = text], {})
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

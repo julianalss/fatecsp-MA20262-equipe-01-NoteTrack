@@ -1,0 +1,136 @@
+// =============================================================
+// validacao.dax -- execute UMA consulta por vez na exibição de Consulta DAX
+// (selecione o bloco, de // V-... até o fim do EVALUATE, e aperte F5).
+// Compare cada resultado com o CSV indicado em
+// MA2026-entrega-parcial/05-sql/evidencias/. Diferença tem de ser 0 em todos.
+// =============================================================
+
+// V-K4) Batimento por modelo (= k4_por_modelo.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_modelo[modelo],
+    "qtd_anuncios", [Qtd Anúncios],
+    "soma_precos", [Soma Preços],
+    "preco_medio", ROUND ( [Preço Médio], 2 ),
+    "preco_minimo", [Preço Mínimo],
+    "preco_maximo", [Preço Máximo]
+)
+ORDER BY dim_modelo[modelo]
+
+// V-K5) KPIs do recorte inteiro (= k5_kpis.csv)
+EVALUATE
+ROW (
+    "qtd_anuncios", [Qtd Anúncios],
+    "qtd_modelos", [Qtd Modelos],
+    "preco_medio_geral", ROUND ( [Preço Médio], 2 ),
+    "preco_medio_gpu_dedicada", ROUND ( [Preço Médio GPU Dedicada], 2 ),
+    "pct_anuncios_gpu_dedicada", ROUND ( 100 * [% Anúncios GPU Dedicada], 1 ),
+    "preco_por_gb_ram", ROUND ( [Preço por GB de RAM], 2 )
+)
+
+// V-C1) Ranking dos modelos (= c1_ranking_modelos.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_modelo[marca],
+    dim_modelo[modelo],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio", ROUND ( [Preço Médio], 2 ),
+    "preco_minimo", [Preço Mínimo],
+    "preco_maximo", [Preço Máximo]
+)
+ORDER BY [preco_medio] DESC
+
+// V-C2) Por fabricante e processador (= c2_processador.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_cpu[fabricante],
+    dim_cpu[cpu],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio", ROUND ( [Preço Médio], 2 )
+)
+ORDER BY [preco_medio] DESC
+
+// V-C3) Por memória RAM, com preço por GB (= c3_ram.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_ram[ordem_ram],
+    dim_ram[ram],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio", ROUND ( [Preço Médio], 2 ),
+    "preco_por_gb", ROUND ( [Preço por GB de RAM], 2 )
+)
+ORDER BY dim_ram[ordem_ram]
+
+// V-C4) Por tipo de GPU e GPU identificada (= c4_gpu.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    fato_anuncios[gpu_tipo],
+    dim_gpu[gpu],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio", ROUND ( [Preço Médio], 2 )
+)
+ORDER BY fato_anuncios[gpu_tipo], [preco_medio] DESC
+
+// V-C5) Modelos acima da média geral (= c5_acima_media.csv; o HAVING vira FILTER)
+EVALUATE
+FILTER (
+    SUMMARIZECOLUMNS (
+        dim_modelo[modelo],
+        "anuncios", [Qtd Anúncios],
+        "preco_medio", ROUND ( [Preço Médio], 2 ),
+        "media_geral", ROUND ( [Preço Médio Geral], 2 )
+    ),
+    [preco_medio] > [media_geral]
+)
+ORDER BY [preco_medio] DESC
+
+// V-C6) Por marca, com diferença para a média geral (= c6_marca.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_modelo[marca],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio", ROUND ( [Preço Médio], 2 ),
+    "dif_media_geral_pct", ROUND ( 100 * [Variação vs Média Geral %], 1 )
+)
+ORDER BY [preco_medio] DESC
+
+// V-C7) Preço médio em dólar pela PTAX do dia da coleta (= c7_preco_usd.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_modelo[modelo],
+    "ptax_venda", [PTAX Coleta],
+    "anuncios", [Qtd Anúncios],
+    "preco_medio_brl", ROUND ( [Preço Médio], 2 ),
+    "preco_medio_usd", ROUND ( [Preço Médio US$], 2 )
+)
+ORDER BY [preco_medio_usd] DESC
+
+// V-C8) Prêmio Brasil: preço aqui x preço oficial nos EUA em reais (= c8_premio_brasil.csv)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_modelo[modelo],
+    "anuncios", [Qtd Anúncios],
+    "preco_eua_usd", [Preço EUA (US$)],
+    "preco_eua_brl", ROUND ( [Preço EUA em R$], 2 ),
+    "preco_medio_brl", ROUND ( [Preço Médio], 2 ),
+    "premio_brasil_pct", ROUND ( 100 * [Prêmio Brasil %], 1 )
+)
+ORDER BY [premio_brasil_pct] DESC
+
+// V-CONF) Medidas de conferência: 76 | 6 | 182 e todas as demais 0
+EVALUATE
+ROW (
+    "linhas_fato_anuncios", [Conf Linhas fato_anuncios],
+    "linhas_fato_referencia_eua", [Conf Linhas fato_referencia_eua],
+    "linhas_dim_cambio", [Conf Linhas dim_cambio],
+    "sem_modelo", [Conf Anuncios sem Modelo],
+    "sem_cpu", [Conf Anuncios sem CPU],
+    "sem_ram", [Conf Anuncios sem RAM],
+    "sem_gpu", [Conf Anuncios sem GPU],
+    "sem_data", [Conf Anuncios sem Data],
+    "sem_cambio", [Conf Anuncios sem Câmbio],
+    "modelos_sem_preco_eua", [Conf Modelos sem Preço EUA],
+    "pk_duplicada", [Conf PK Duplicada],
+    "id_duplicado", [Conf ID Duplicado],
+    "dif_preco_usd", [Conf Dif Preço US$]
+)

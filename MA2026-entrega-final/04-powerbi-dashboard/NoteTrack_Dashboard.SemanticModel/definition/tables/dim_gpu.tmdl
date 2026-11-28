@@ -1,0 +1,34 @@
+/// view dim_gpu (= dGPU)
+table dim_gpu
+	lineageTag: 53f2af6c-4411-59df-aa8e-65b23d5a385e
+
+	column gpu
+		dataType: string
+		lineageTag: 22a9818a-1eb4-57ad-9737-b708db11d30d
+		summarizeBy: none
+		sourceColumn: gpu
+
+		annotation SummarizationSetBy = User
+
+	column tipo_gpu
+		dataType: string
+		lineageTag: c66f6191-eac0-5ad9-a927-7a1daaedf97a
+		summarizeBy: none
+		sourceColumn: tipo_gpu
+
+		annotation SummarizationSetBy = User
+
+	partition dim_gpu = m
+		mode: import
+		source =
+				// dim_gpu -- view dim_gpu (= dGPU)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT gpu, tipo_gpu FROM dim_gpu"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"gpu", type text},
+				        {"tipo_gpu", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

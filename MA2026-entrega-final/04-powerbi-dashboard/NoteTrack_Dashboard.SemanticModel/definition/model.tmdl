@@ -1,0 +1,24 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: pt-BR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["pConexaoODBC", "tst_Conexao", "dim_modelo", "dim_cpu", "dim_ram", "dim_gpu", "dim_tempo", "dim_cambio", "fato_anuncios", "fato_referencia_eua", "_Medidas"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table _Medidas
+ref table dim_modelo
+ref table dim_cpu
+ref table dim_ram
+ref table dim_gpu
+ref table dim_tempo
+ref table dim_cambio
+ref table fato_anuncios
+ref table fato_referencia_eua

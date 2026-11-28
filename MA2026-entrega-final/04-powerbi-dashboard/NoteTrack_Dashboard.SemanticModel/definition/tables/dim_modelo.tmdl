@@ -1,0 +1,80 @@
+/// view dim_modelo da Etapa 5 (= dModelo da Etapa 3)
+table dim_modelo
+	lineageTag: cc949efe-001b-50c8-9e24-b3b4240e2bad
+
+	column cod_modelo
+		dataType: string
+		isHidden
+		lineageTag: d3922f71-1324-5f1d-bdeb-893472439d84
+		summarizeBy: none
+		sourceColumn: cod_modelo
+
+		annotation SummarizationSetBy = User
+
+	column marca
+		dataType: string
+		lineageTag: c1188ed4-d0a2-5e70-9da0-19aaa0ce0d2d
+		summarizeBy: none
+		sourceColumn: marca
+
+		annotation SummarizationSetBy = User
+
+	column modelo
+		dataType: string
+		lineageTag: eec06c1a-50f0-5a86-ae33-abc5d2fc38ec
+		summarizeBy: none
+		sourceColumn: modelo
+
+		annotation SummarizationSetBy = User
+
+	column cpu_ref
+		dataType: string
+		lineageTag: f4380c02-b85f-550a-9965-fff0f224bdd0
+		summarizeBy: none
+		sourceColumn: cpu_ref
+
+		annotation SummarizationSetBy = User
+
+	column ram_ref
+		dataType: string
+		lineageTag: 945cae17-7e86-5169-a36b-01c244b90d82
+		summarizeBy: none
+		sourceColumn: ram_ref
+
+		annotation SummarizationSetBy = User
+
+	column gpu_ref
+		dataType: string
+		lineageTag: d1c3ead0-8d27-55bf-8304-00652195576f
+		summarizeBy: none
+		sourceColumn: gpu_ref
+
+		annotation SummarizationSetBy = User
+
+	column gpu_tipo
+		dataType: string
+		lineageTag: 2ab96744-95c0-5d18-a07c-b8f3e6933556
+		summarizeBy: none
+		sourceColumn: gpu_tipo
+
+		annotation SummarizationSetBy = User
+
+	partition dim_modelo = m
+		mode: import
+		source =
+				// dim_modelo -- view dim_modelo da Etapa 5 (= dModelo da Etapa 3)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT cod_modelo, marca, modelo, cpu_ref, ram_ref, gpu_ref, gpu_tipo FROM dim_modelo"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"cod_modelo", type text},
+				        {"marca", type text},
+				        {"modelo", type text},
+				        {"cpu_ref", type text},
+				        {"ram_ref", type text},
+				        {"gpu_ref", type text},
+				        {"gpu_tipo", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

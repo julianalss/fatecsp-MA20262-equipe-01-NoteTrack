@@ -1,0 +1,7 @@
+﻿Cod_Modelo;Modelo;Preco_USD;Configuracao;Tipo_Fonte;Fonte_URL;Data_Consulta
+M02;Dell Pro 14;1523,00;Configuração de entrada (Core Ultra 5 225U), preço 'Starting at' na loja Dell EUA;Loja oficial;https://www.dell.com/en-us/shop/laptop-computers/spd/dellpro14laptoppc14250;2026-11-24
+M04;Lenovo ThinkPad T14 Gen 6;1300,00;Core Ultra 5 228V, preço aproximado na loja Lenovo EUA citado no review;Review (preço na loja Lenovo);https://www.notebookcheck.net/Lenovo-ThinkPad-T14-Gen-6-laptop-review.1144489.0.html;2026-11-24
+M07;ASUS Zenbook A14;1099,99;UX3407QA-PS76, preço de lançamento nos EUA (31/01/2025);Lançamento oficial;https://www.asus.com/us/News/pufunqtmtcsxa2t7;2026-11-24
+M09;Acer Predator Helios Neo 16 AI;1899,99;PHN16-73, preço inicial de lançamento na América do Norte (abril/2025);Lançamento oficial;https://news.acer.com/acer-launches-new-predator-helios-neo-ai-gaming-laptops-with-next-gen-processors-and-gpus;2026-11-24
+M10;Apple MacBook Air 13 M4;999,00;M4 10 núcleos, 16 GB, 256 GB, preço de lançamento nos EUA (05/03/2025);Lançamento oficial;https://www.apple.com/newsroom/2025/03/apple-introduces-the-new-macbook-air-with-the-m4-chip-and-a-sky-blue-color/;2026-11-24
+M12;Apple MacBook Pro 14 M5;1599,00;M5, 16 GB, 512 GB, preço de lançamento nos EUA (15/10/2025);Lançamento oficial;https://www.apple.com/newsroom/2025/10/apple-unveils-new-14-inch-macbook-pro-powered-by-the-m5-chip/;2026-11-24

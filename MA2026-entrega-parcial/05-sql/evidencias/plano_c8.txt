@@ -1,0 +1,8 @@
+EXPLAIN QUERY PLAN da consulta C8 (notetrack_consultas.sql)
+
+ 15   0  SCAN a
+ 17   0  SEARCH m USING INDEX sqlite_autoindex_modelo_1 (cod_modelo=?)
+ 25   0  SEARCH c USING INDEX sqlite_autoindex_cambio_diario_1 (data_ref=?)
+ 31   0  SEARCH r USING INDEX sqlite_autoindex_preco_referencia_eua_1 (cod_modelo=?)
+ 39   0  USE TEMP B-TREE FOR GROUP BY
+ 96   0  USE TEMP B-TREE FOR ORDER BY

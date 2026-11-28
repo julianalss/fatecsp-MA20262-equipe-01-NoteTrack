@@ -1,0 +1,187 @@
+// =============================================================
+// medidas_finais.dax -- Etapa 7 (Power BI) -- Projeto NoteTrack, Equipe 01
+// ILP590 -- Fatec São Paulo. Origem: medidas_preliminares.dax (Etapa 3),
+// com fAnuncios -> fato_anuncios, dModelo -> dim_modelo, dCPU -> dim_cpu,
+// dRAM -> dim_ram, dGPU -> dim_gpu, dCalendario -> dim_tempo (views da Etapa 5),
+// e as medidas novas de câmbio e preço dos EUA (dim_cambio, fato_referencia_eua).
+// Colado na exibição de consulta DAX, executa o teste do fim e permite gravar
+// as medidas no modelo. Formatos: ver o README (tabela de pastas e formatos).
+// =============================================================
+DEFINE
+
+    // ---------- 01 Preço ----------
+    // Quanto somam os preços anunciados no recorte? Base do preço médio.
+    MEASURE '_Medidas'[Soma Preços] =
+        SUMX ( fato_anuncios, fato_anuncios[preco_brl] )
+    // Quantos anúncios válidos existem no recorte?
+    MEASURE '_Medidas'[Qtd Anúncios] =
+        DISTINCTCOUNT ( fato_anuncios[id_anuncio] )
+    // Quanto custa, em média, um notebook do recorte? KPI central.
+    MEASURE '_Medidas'[Preço Médio] =
+        DIVIDE ( [Soma Preços], [Qtd Anúncios] )
+    // Qual o anúncio mais barato do recorte?
+    MEASURE '_Medidas'[Preço Mínimo] =
+        MIN ( fato_anuncios[preco_brl] )
+    // Qual o anúncio mais caro do recorte?
+    MEASURE '_Medidas'[Preço Máximo] =
+        MAX ( fato_anuncios[preco_brl] )
+    // Preço médio de todos os anúncios, ignorando os filtros (referência).
+    MEASURE '_Medidas'[Preço Médio Geral] =
+        CALCULATE ( [Preço Médio], ALL ( fato_anuncios ) )
+    // Quanto o recorte está acima (+) ou abaixo (-) da média geral?
+    MEASURE '_Medidas'[Variação vs Média Geral %] =
+        DIVIDE ( [Preço Médio] - [Preço Médio Geral], [Preço Médio Geral] )
+    // Quantos modelos aparecem no recorte?
+    MEASURE '_Medidas'[Qtd Modelos] =
+        DISTINCTCOUNT ( fato_anuncios[cod_modelo] )
+    // Posição do modelo pelo preço médio (1 = mais caro).
+    MEASURE '_Medidas'[Ranking Modelo] =
+        IF (
+            ISINSCOPE ( dim_modelo[modelo] ),
+            RANKX ( ALLSELECTED ( dim_modelo[modelo] ), [Preço Médio], , DESC, DENSE )
+        )
+    // Vermelho acima da média geral, verde abaixo (formatação condicional).
+    MEASURE '_Medidas'[Cor Variação] =
+        VAR v = [Variação vs Média Geral %]
+        RETURN
+            SWITCH ( TRUE (), ISBLANK ( v ), "#BDBDBD", v > 0, "#C0392B", "#2E7D32" )
+
+    // ---------- 02 Hardware ----------
+    // Quantos GB de RAM somam os anúncios do recorte?
+    MEASURE '_Medidas'[RAM Total (GB)] =
+        SUMX ( fato_anuncios, RELATED ( dim_ram[ram_gb] ) )
+    // Quanto se paga por GB de memória (só anúncios com RAM identificada)?
+    MEASURE '_Medidas'[Preço por GB de RAM] =
+        DIVIDE ( CALCULATE ( [Soma Preços], dim_ram[ram_gb] > 0 ), [RAM Total (GB)] )
+    // Preço médio dos notebooks com placa de vídeo dedicada.
+    MEASURE '_Medidas'[Preço Médio GPU Dedicada] =
+        CALCULATE ( [Preço Médio], fato_anuncios[gpu_tipo] = "Dedicada" )
+    // Preço médio dos notebooks com placa de vídeo integrada.
+    MEASURE '_Medidas'[Preço Médio GPU Integrada] =
+        CALCULATE ( [Preço Médio], fato_anuncios[gpu_tipo] = "Integrada" )
+    // Quanto a GPU dedicada encarece, em %, frente à integrada.
+    MEASURE '_Medidas'[Diferença GPU Dedicada %] =
+        DIVIDE ( [Preço Médio GPU Dedicada] - [Preço Médio GPU Integrada], [Preço Médio GPU Integrada] )
+    // Que parte dos anúncios tem placa de vídeo dedicada?
+    MEASURE '_Medidas'[% Anúncios GPU Dedicada] =
+        DIVIDE ( CALCULATE ( [Qtd Anúncios], fato_anuncios[gpu_tipo] = "Dedicada" ), [Qtd Anúncios] )
+
+    // ---------- 03 Câmbio e EUA ----------
+    // PTAX de venda do dia da coleta dos anúncios (API do Banco Central).
+    MEASURE '_Medidas'[PTAX Coleta] =
+        AVERAGEX ( fato_anuncios, RELATED ( dim_cambio[ptax_venda] ) )
+    // PTAX de venda média dos dias no contexto (linha do câmbio no ano).
+    MEASURE '_Medidas'[PTAX Média] =
+        AVERAGE ( dim_cambio[ptax_venda] )
+    // Preço médio em dólar, convertido pela PTAX do dia da coleta (= C7).
+    MEASURE '_Medidas'[Preço Médio US$] =
+        AVERAGEX ( fato_anuncios, DIVIDE ( fato_anuncios[preco_brl], RELATED ( dim_cambio[ptax_venda] ) ) )
+    // Preço oficial de partida nos EUA, ponderado pelos anúncios do recorte.
+    MEASURE '_Medidas'[Preço EUA (US$)] =
+        AVERAGEX (
+            fato_anuncios,
+            LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], fato_anuncios[cod_modelo] )
+        )
+    // Preço oficial nos EUA convertido em reais pela PTAX do dia da coleta (o "esperado").
+    MEASURE '_Medidas'[Preço EUA em R$] =
+        AVERAGEX (
+            fato_anuncios,
+            LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], fato_anuncios[cod_modelo] )
+                * RELATED ( dim_cambio[ptax_venda] )
+        )
+    // Quanto o preço médio no Mercado Livre fica acima do preço dos EUA em reais (= C8).
+    MEASURE '_Medidas'[Prêmio Brasil %] =
+        DIVIDE ( [Preço Médio] - [Preço EUA em R$], [Preço EUA em R$] )
+    // Diferença em reais entre o preço médio aqui e o preço dos EUA convertido.
+    MEASURE '_Medidas'[Prêmio Brasil (R$)] =
+        IF ( NOT ISBLANK ( [Preço EUA em R$] ), [Preço Médio] - [Preço EUA em R$] )
+    // Vermelho: 100% ou mais; laranja: 50% a 100%; amarelo: abaixo de 50%.
+    MEASURE '_Medidas'[Cor Prêmio] =
+        VAR p = [Prêmio Brasil %]
+        RETURN
+            SWITCH ( TRUE (), ISBLANK ( p ), "#BDBDBD", p >= 1, "#C0392B", p >= 0.5, "#E07B39", "#F2B134" )
+
+    // ---------- 04 Rótulos ----------
+    // Título dinâmico: nome do modelo filtrado.
+    MEASURE '_Medidas'[Título Modelo] =
+        "Como está o preço? – " & SELECTEDVALUE ( dim_modelo[modelo], "todos os modelos" )
+    // Texto com a data da coleta e a quantidade de anúncios no filtro.
+    MEASURE '_Medidas'[Data da Coleta] =
+        VAR d = MAX ( fato_anuncios[data_coleta] )
+        RETURN
+            IF (
+                ISBLANK ( d ),
+                "Sem anúncios no filtro",
+                "Coleta de " & FORMAT ( d, "dd/MM/yyyy" ) & " · " & FORMAT ( [Qtd Anúncios], "#,0" ) & " anúncios"
+            )
+    // Avisa quando o filtro deixa poucos anúncios.
+    MEASURE '_Medidas'[Aviso Amostra] =
+        IF ( [Qtd Anúncios] < 5, "Atenção: menos de 5 anúncios. Use só como indicação.", "Amostra com 5 ou mais anúncios." )
+
+    // ---------- 99 Conferência ----------
+    // Deve ser 76 (= K1 da Etapa 5).
+    MEASURE '_Medidas'[Conf Linhas fato_anuncios] =
+        COUNTROWS ( fato_anuncios )
+    // Deve ser 6.
+    MEASURE '_Medidas'[Conf Linhas fato_referencia_eua] =
+        COUNTROWS ( fato_referencia_eua )
+    // Deve ser 182 (dias úteis de 01/01 a 23/09/2026).
+    MEASURE '_Medidas'[Conf Linhas dim_cambio] =
+        COUNTROWS ( dim_cambio )
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Anuncios sem Modelo] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_modelo[modelo] ) ) ) ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Anuncios sem CPU] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_cpu[fabricante] ) ) ) ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Anuncios sem RAM] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_ram[ordem_ram] ) ) ) ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Anuncios sem GPU] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_gpu[tipo_gpu] ) ) ) ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Anuncios sem Data] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_tempo[mes] ) ) ) ) + 0
+    // Deve ser 0: todo anúncio tem PTAX no dia da coleta.
+    MEASURE '_Medidas'[Conf Anuncios sem Câmbio] =
+        COUNTROWS ( FILTER ( fato_anuncios, ISBLANK ( RELATED ( dim_cambio[ptax_venda] ) ) ) ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf Modelos sem Preço EUA] =
+        COUNTROWS (
+            FILTER (
+                dim_modelo,
+                ISBLANK ( LOOKUPVALUE ( fato_referencia_eua[preco_usd], fato_referencia_eua[cod_modelo], dim_modelo[cod_modelo] ) )
+            )
+        ) + 0
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf PK Duplicada] =
+        ( COUNTROWS ( dim_modelo ) - DISTINCTCOUNT ( dim_modelo[cod_modelo] ) )
+            + ( COUNTROWS ( dim_cpu ) - DISTINCTCOUNT ( dim_cpu[cpu] ) )
+            + ( COUNTROWS ( dim_ram ) - DISTINCTCOUNT ( dim_ram[ram] ) )
+            + ( COUNTROWS ( dim_gpu ) - DISTINCTCOUNT ( dim_gpu[gpu] ) )
+            + ( COUNTROWS ( dim_tempo ) - DISTINCTCOUNT ( dim_tempo[data] ) )
+            + ( COUNTROWS ( dim_cambio ) - DISTINCTCOUNT ( dim_cambio[data_ref] ) )
+            + ( COUNTROWS ( fato_referencia_eua ) - DISTINCTCOUNT ( fato_referencia_eua[cod_modelo] ) )
+    // Deve ser 0.
+    MEASURE '_Medidas'[Conf ID Duplicado] =
+        COUNTROWS ( fato_anuncios ) - DISTINCTCOUNT ( fato_anuncios[id_anuncio] )
+    // Deve ser 0: a coluna preco_usd do banco bate com o cálculo do DAX (confere a leitura com ponto decimal).
+    MEASURE '_Medidas'[Conf Dif Preço US$] =
+        ROUND (
+            SUM ( fato_anuncios[preco_usd] )
+                - SUMX ( fato_anuncios, ROUND ( DIVIDE ( fato_anuncios[preco_brl], RELATED ( dim_cambio[ptax_venda] ) ), 2 ) ),
+            2
+        )
+
+// Teste rápido: KPIs da rede (devem bater com K5 da Etapa 5 e C8)
+EVALUATE
+ROW (
+    "Qtd Anuncios", [Qtd Anúncios],
+    "Preco Medio", ROUND ( [Preço Médio], 2 ),
+    "Preco Medio GPU Dedicada", ROUND ( [Preço Médio GPU Dedicada], 2 ),
+    "Pct GPU Dedicada", ROUND ( 100 * [% Anúncios GPU Dedicada], 1 ),
+    "Preco por GB", ROUND ( [Preço por GB de RAM], 2 ),
+    "PTAX", [PTAX Coleta],
+    "Premio Brasil Pct", ROUND ( 100 * [Prêmio Brasil %], 1 )
+)

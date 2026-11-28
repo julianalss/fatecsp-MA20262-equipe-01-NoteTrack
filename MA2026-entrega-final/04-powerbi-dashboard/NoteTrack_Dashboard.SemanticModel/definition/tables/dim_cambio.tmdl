@@ -1,0 +1,59 @@
+/// view dim_cambio: PTAX do Banco Central (Etapa 6)
+table dim_cambio
+	lineageTag: 1c39c5be-71a9-5489-a3e2-119447e9f644
+
+	column data_ref
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: 86777561-0f9c-57dc-a90c-baaf5549e099
+		summarizeBy: none
+		sourceColumn: data_ref
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	column ptax_compra
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 5799521f-ec5e-5002-a2a5-d691dd5c8a74
+		summarizeBy: none
+		sourceColumn: ptax_compra
+
+		annotation SummarizationSetBy = User
+
+	column ptax_venda
+		dataType: double
+		formatString: 0.0000
+		isHidden
+		lineageTag: 78c75c62-5e14-52d2-a722-fdf61aa6db9d
+		summarizeBy: none
+		sourceColumn: ptax_venda
+
+		annotation SummarizationSetBy = User
+
+	column fonte
+		dataType: string
+		lineageTag: e63603d7-5d55-50ed-9414-6afb5a2c93de
+		summarizeBy: none
+		sourceColumn: fonte
+
+		annotation SummarizationSetBy = User
+
+	partition dim_cambio = m
+		mode: import
+		source =
+				// dim_cambio -- view dim_cambio: PTAX do Banco Central (Etapa 6)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT data_ref, ptax_compra, ptax_venda, fonte FROM dim_cambio"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"data_ref", type date},
+				        {"ptax_compra", type number},
+				        {"ptax_venda", type number},
+				        {"fonte", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

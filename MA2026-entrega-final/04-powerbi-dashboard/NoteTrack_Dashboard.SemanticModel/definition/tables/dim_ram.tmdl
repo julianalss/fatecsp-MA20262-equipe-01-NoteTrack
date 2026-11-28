@@ -1,0 +1,47 @@
+/// view dim_ram (= dRAM)
+table dim_ram
+	lineageTag: b08c0d12-8faf-52d8-abe8-f8e182b4f429
+
+	column ram
+		dataType: string
+		lineageTag: 3b8a0af5-9f6d-5f2f-b959-df1b2f4ad4d5
+		summarizeBy: none
+		sourceColumn: ram
+		sortByColumn: ordem_ram
+
+		annotation SummarizationSetBy = User
+
+	column ram_gb
+		dataType: int64
+		formatString: 0
+		lineageTag: b1db1e4a-42dd-57e7-a1bb-0545dce219f8
+		summarizeBy: none
+		sourceColumn: ram_gb
+
+		annotation SummarizationSetBy = User
+
+	column ordem_ram
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 42fd97c7-6dd3-5b63-a81d-3d96668ab897
+		summarizeBy: none
+		sourceColumn: ordem_ram
+
+		annotation SummarizationSetBy = User
+
+	partition dim_ram = m
+		mode: import
+		source =
+				// dim_ram -- view dim_ram (= dRAM)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT ram, ram_gb, ordem_ram FROM dim_ram"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"ram", type text},
+				        {"ram_gb", Int64.Type},
+				        {"ordem_ram", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,31 @@
+SQLite 3.54.1 -- notetrack.db
+
+table  anuncio  (76 linhas)
+table  calendario  (365 linhas)
+table  cambio_diario  (182 linhas)
+table  memoria_ram  (4 linhas)
+table  modelo  (6 linhas)
+table  placa_video  (4 linhas)
+table  preco_referencia_eua  (6 linhas)
+table  processador  (10 linhas)
+table  stg_anuncios  (76 linhas)
+table  stg_cambio  (182 linhas)
+table  stg_cpu  (10 linhas)
+table  stg_gpu  (4 linhas)
+table  stg_modelo  (6 linhas)
+table  stg_preco_eua  (6 linhas)
+table  stg_ram  (4 linhas)
+index  ix_anuncio_cpu
+index  ix_anuncio_data
+index  ix_anuncio_gpu
+index  ix_anuncio_modelo
+index  ix_anuncio_ram
+index  ix_calendario_mes
+view   dim_cambio  (182 linhas)
+view   dim_cpu  (10 linhas)
+view   dim_gpu  (4 linhas)
+view   dim_modelo  (6 linhas)
+view   dim_ram  (4 linhas)
+view   dim_tempo  (365 linhas)
+view   fato_anuncios  (76 linhas)
+view   fato_referencia_eua  (6 linhas)

@@ -1,0 +1,77 @@
+/// view fato_referencia_eua: preço oficial nos EUA (o "esperado"). Grão: um modelo
+table fato_referencia_eua
+	lineageTag: 9dec8baa-baaf-5894-b703-208c3e532322
+
+	column cod_modelo
+		dataType: string
+		isHidden
+		lineageTag: ad787849-f553-5447-bc20-8e11318ea1cb
+		summarizeBy: none
+		sourceColumn: cod_modelo
+
+		annotation SummarizationSetBy = User
+
+	column preco_usd
+		dataType: decimal
+		formatString: \U\S\$ #,0.00
+		isHidden
+		lineageTag: 9704410b-d04c-5bdb-bf77-5c0820ddac29
+		summarizeBy: none
+		sourceColumn: preco_usd
+
+		annotation SummarizationSetBy = User
+
+	column configuracao
+		dataType: string
+		lineageTag: a8338a5a-3c83-5489-a968-4906e1805a05
+		summarizeBy: none
+		sourceColumn: configuracao
+
+		annotation SummarizationSetBy = User
+
+	column tipo_fonte
+		dataType: string
+		lineageTag: 3ecafa00-6445-5e27-8ba3-e037493ce7be
+		summarizeBy: none
+		sourceColumn: tipo_fonte
+
+		annotation SummarizationSetBy = User
+
+	column fonte_url
+		dataType: string
+		lineageTag: 534efebd-743f-5cdf-afdc-0591881b41fc
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: fonte_url
+
+		annotation SummarizationSetBy = User
+
+	column data_consulta
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: aa860f4f-1f38-5163-ace6-a75afdb86ad8
+		summarizeBy: none
+		sourceColumn: data_consulta
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	partition fato_referencia_eua = m
+		mode: import
+		source =
+				// fato_referencia_eua -- view fato_referencia_eua: preço oficial nos EUA (o "esperado"). Grão: um modelo
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT cod_modelo, preco_usd, configuracao, tipo_fonte, fonte_url, data_consulta FROM fato_referencia_eua"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"cod_modelo", type text},
+				        {"preco_usd", Currency.Type},
+				        {"configuracao", type text},
+				        {"tipo_fonte", type text},
+				        {"fonte_url", type text},
+				        {"data_consulta", type date}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

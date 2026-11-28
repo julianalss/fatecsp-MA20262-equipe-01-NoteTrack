@@ -1,0 +1,160 @@
+/// view dim_tempo (= dCalendario)
+table dim_tempo
+	lineageTag: e736badb-5e15-56bd-b3e6-9ce89c8b83b0
+	dataCategory: Time
+
+	column data
+		dataType: dateTime
+		isKey
+		formatString: dd/MM/yyyy
+		lineageTag: ba7158e3-7cb1-504a-99f7-86b2740db0ff
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	column ano
+		dataType: int64
+		formatString: 0
+		lineageTag: 57d10c08-9ef0-5c72-919a-9ea98ec77512
+		summarizeBy: none
+		sourceColumn: ano
+
+		annotation SummarizationSetBy = User
+
+	column mes
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 48c3d982-8613-57b8-8a0e-b3ba618c64c4
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation SummarizationSetBy = User
+
+	column nome_mes
+		dataType: string
+		lineageTag: dd37d223-ec85-5ada-a61a-e4d571977275
+		summarizeBy: none
+		sourceColumn: nome_mes
+		sortByColumn: mes
+
+		annotation SummarizationSetBy = User
+
+	column mes_abrev
+		dataType: string
+		lineageTag: b42d4bc9-bad1-5516-bbf9-5e69dce2f296
+		summarizeBy: none
+		sourceColumn: mes_abrev
+		sortByColumn: mes
+
+		annotation SummarizationSetBy = User
+
+	column ano_mes
+		dataType: string
+		lineageTag: 23065b9c-f5e8-583d-830f-0c244f0452a0
+		summarizeBy: none
+		sourceColumn: ano_mes
+
+		annotation SummarizationSetBy = User
+
+	column mes_inicio
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		isHidden
+		lineageTag: 4be3077c-7c78-57ca-a41f-ebd94385d3fb
+		summarizeBy: none
+		sourceColumn: mes_inicio
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	column trimestre
+		dataType: string
+		lineageTag: fcc9ef52-3d73-510d-9080-b19903297193
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = User
+
+	column dia_semana
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 2649224b-136c-5008-8680-a961fa240b3a
+		summarizeBy: none
+		sourceColumn: dia_semana
+
+		annotation SummarizationSetBy = User
+
+	column nome_dia
+		dataType: string
+		lineageTag: a87ef7f4-2285-5404-a76d-00b1775860d9
+		summarizeBy: none
+		sourceColumn: nome_dia
+		sortByColumn: dia_semana
+
+		annotation SummarizationSetBy = User
+
+	column fim_de_semana
+		dataType: string
+		lineageTag: de6caf29-d35a-5c81-a0ff-d608ea092083
+		summarizeBy: none
+		sourceColumn: fim_de_semana
+
+		annotation SummarizationSetBy = User
+
+	column feriado
+		dataType: string
+		lineageTag: b1a23494-faec-55da-9b8e-52023459f8f5
+		summarizeBy: none
+		sourceColumn: feriado
+
+		annotation SummarizationSetBy = User
+
+	hierarchy Calendário
+		lineageTag: 6b46b66f-6c87-52b3-acfd-7d08bfeef22a
+
+		level ano
+			lineageTag: 58c507c5-8207-5574-bd0b-fca96638be61
+			column: ano
+
+		level trimestre
+			lineageTag: 6e0958ed-9835-563f-9db9-0f2904b582bd
+			column: trimestre
+
+		level nome_mes
+			lineageTag: 5f3a2cd5-f66a-548b-8de8-ec2b2a523415
+			column: nome_mes
+
+		level data
+			lineageTag: faa683db-336d-50f2-baaf-e722de90eca6
+			column: data
+
+	partition dim_tempo = m
+		mode: import
+		source =
+				// dim_tempo -- view dim_tempo (= dCalendario)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT data, ano, mes, nome_mes, mes_abrev, ano_mes, mes_inicio, trimestre, dia_semana, nome_dia, fim_de_semana, feriado FROM dim_tempo"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"data", type date},
+				        {"ano", Int64.Type},
+				        {"mes", Int64.Type},
+				        {"nome_mes", type text},
+				        {"mes_abrev", type text},
+				        {"ano_mes", type text},
+				        {"mes_inicio", type date},
+				        {"trimestre", type text},
+				        {"dia_semana", Int64.Type},
+				        {"nome_dia", type text},
+				        {"fim_de_semana", type text},
+				        {"feriado", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

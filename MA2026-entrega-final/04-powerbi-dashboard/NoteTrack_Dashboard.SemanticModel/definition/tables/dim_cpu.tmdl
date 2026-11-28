@@ -1,0 +1,34 @@
+/// view dim_cpu (= dCPU)
+table dim_cpu
+	lineageTag: 9ef2ee1a-1b0d-52f3-9f6a-209117cdfa34
+
+	column cpu
+		dataType: string
+		lineageTag: 19eccdf8-bf28-5f82-a481-353f7cd27b44
+		summarizeBy: none
+		sourceColumn: cpu
+
+		annotation SummarizationSetBy = User
+
+	column fabricante
+		dataType: string
+		lineageTag: a9692ea2-d341-5e49-9436-306d89dd7cd4
+		summarizeBy: none
+		sourceColumn: fabricante
+
+		annotation SummarizationSetBy = User
+
+	partition dim_cpu = m
+		mode: import
+		source =
+				// dim_cpu -- view dim_cpu (= dCPU)
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT cpu, fabricante FROM dim_cpu"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"cpu", type text},
+				        {"fabricante", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

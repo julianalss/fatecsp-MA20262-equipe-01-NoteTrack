@@ -1,0 +1,180 @@
+/// view fato_anuncios (= fAnuncios). Grão: um anúncio
+table fato_anuncios
+	lineageTag: 563a36f5-564e-514e-9420-75061a05de20
+
+	column id_anuncio
+		dataType: string
+		lineageTag: 045494dc-8b41-5483-acb1-d6c04cd017fc
+		summarizeBy: none
+		sourceColumn: id_anuncio
+
+		annotation SummarizationSetBy = User
+
+	column cod_modelo
+		dataType: string
+		isHidden
+		lineageTag: 42f1ef59-440d-514f-85c9-5de7ab14454b
+		summarizeBy: none
+		sourceColumn: cod_modelo
+
+		annotation SummarizationSetBy = User
+
+	column titulo
+		dataType: string
+		lineageTag: 6373387d-7e93-51f5-a0d2-0438ec40e9a3
+		summarizeBy: none
+		sourceColumn: titulo
+
+		annotation SummarizationSetBy = User
+
+	column preco_brl
+		dataType: decimal
+		formatString: \R\$ #,0.00
+		isHidden
+		lineageTag: aa01af23-e034-5e2f-b409-652949110f79
+		summarizeBy: none
+		sourceColumn: preco_brl
+
+		annotation SummarizationSetBy = User
+
+	column cpu
+		dataType: string
+		isHidden
+		lineageTag: 81bc8bfa-1bc6-5ce9-b375-fd88d05b5a40
+		summarizeBy: none
+		sourceColumn: cpu
+
+		annotation SummarizationSetBy = User
+
+	column ram
+		dataType: string
+		isHidden
+		lineageTag: 4f37fa50-fd27-5dae-a12e-f043e7bad469
+		summarizeBy: none
+		sourceColumn: ram
+
+		annotation SummarizationSetBy = User
+
+	column ram_gb
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 544d9c52-d64e-51bb-9608-0ef8696032fa
+		summarizeBy: none
+		sourceColumn: ram_gb
+
+		annotation SummarizationSetBy = User
+
+	column gpu
+		dataType: string
+		isHidden
+		lineageTag: 29c7c956-e717-5766-87e6-8e5fd0d240d3
+		summarizeBy: none
+		sourceColumn: gpu
+
+		annotation SummarizationSetBy = User
+
+	column gpu_tipo
+		dataType: string
+		lineageTag: df3f7a6e-abf4-5040-8647-f844080a3da8
+		summarizeBy: none
+		sourceColumn: gpu_tipo
+
+		annotation SummarizationSetBy = User
+
+	column armaz_gb
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 9756b8e7-2ed8-5405-a8fd-45fb1b00ee8b
+		summarizeBy: none
+		sourceColumn: armaz_gb
+
+		annotation SummarizationSetBy = User
+
+	column url
+		dataType: string
+		lineageTag: 17bd78cb-d2c4-5682-a210-a83412344d26
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: url
+
+		annotation SummarizationSetBy = User
+
+	column data_coleta
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		isHidden
+		lineageTag: 7a3bb0d8-82fc-54fe-9c10-c10140956196
+		summarizeBy: none
+		sourceColumn: data_coleta
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	column preco_usd
+		dataType: decimal
+		formatString: \U\S\$ #,0.00
+		isHidden
+		lineageTag: 8a03d3a3-86fb-592f-8247-be3265858bd0
+		summarizeBy: none
+		sourceColumn: preco_usd
+
+		annotation SummarizationSetBy = User
+
+	column faixa_preco
+		dataType: string
+		lineageTag: aed648ad-653e-56a3-b0bd-eeab014d26fd
+		summarizeBy: none
+		sourceColumn: faixa_preco
+
+		annotation SummarizationSetBy = User
+
+	column arquivo_origem
+		dataType: string
+		isHidden
+		lineageTag: 539d0135-c2dd-5851-96b9-34da4c99ed82
+		summarizeBy: none
+		sourceColumn: arquivo_origem
+
+		annotation SummarizationSetBy = User
+
+	column linha_origem
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: c73bc4c1-72d8-5216-8bab-2cbb57fa05ee
+		summarizeBy: none
+		sourceColumn: linha_origem
+
+		annotation SummarizationSetBy = User
+
+	partition fato_anuncios = m
+		mode: import
+		source =
+				// fato_anuncios -- view fato_anuncios (= fAnuncios). Grão: um anúncio
+				// Lê o banco notetrack.db pela DSN do parâmetro pConexaoODBC. Nenhuma regra de limpeza aqui.
+				let
+				    Fonte = Odbc.Query(pConexaoODBC, "SELECT id_anuncio, cod_modelo, titulo, preco_brl, cpu, ram, ram_gb, gpu, gpu_tipo, armaz_gb, url, data_coleta, preco_usd, faixa_preco, arquivo_origem, linha_origem FROM fato_anuncios"),
+				    Tipos = Table.TransformColumnTypes(Fonte, {
+				        {"id_anuncio", type text},
+				        {"cod_modelo", type text},
+				        {"titulo", type text},
+				        {"preco_brl", Currency.Type},
+				        {"cpu", type text},
+				        {"ram", type text},
+				        {"ram_gb", Int64.Type},
+				        {"gpu", type text},
+				        {"gpu_tipo", type text},
+				        {"armaz_gb", Int64.Type},
+				        {"url", type text},
+				        {"data_coleta", type date},
+				        {"preco_usd", Currency.Type},
+				        {"faixa_preco", type text},
+				        {"arquivo_origem", type text},
+				        {"linha_origem", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
